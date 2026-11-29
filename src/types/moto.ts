@@ -32,3 +32,15 @@ export interface FuelLog {
   km_per_liter?: number;
   cost_per_km?: number;
 }
+
+export interface MaintenanceLog {
+  id: string;
+  date: string;
+  odometer_km: number;
+  category: 'oleo' | 'pneu' | 'freio' | 'relacao' | 'revisao' | 'eletrica' | 'outro';
+  title: string;
+  description: string;
+  cost: number;
+  workshop?: string;
+  next_odometer_km?: number;
+}

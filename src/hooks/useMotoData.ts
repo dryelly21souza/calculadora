@@ -1,9 +1,10 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
-import { MotoConfig, MotoInstallment, FuelLog } from '../types/moto';
+import { MotoConfig, MotoInstallment, FuelLog, MaintenanceLog } from '../types/moto';
 
 const CONFIG_STORAGE_KEY = 'moto_config_v1';
 const INSTALLMENTS_STORAGE_KEY = 'moto_installments_v1';
 const FUEL_LOGS_STORAGE_KEY = 'moto_fuel_logs_v1';
+const MAINTENANCE_LOGS_STORAGE_KEY = 'moto_maintenance_v1';
 
 const DEFAULT_CONFIG: MotoConfig = {
   vehicle_name: 'Minha Moto',
@@ -67,6 +68,15 @@ export function useMotoData() {
     }
   });
 
+  const [maintenanceLogs, setMaintenanceLogs] = useState<MaintenanceLog[]>(() => {
+    try {
+      const stored = localStorage.getItem(MAINTENANCE_LOGS_STORAGE_KEY);
+      return stored ? JSON.parse(stored) : [];
+    } catch {
+      return [];
+    }
+  });
+
   // Save changes to localStorage
   useEffect(() => {
     try {
@@ -92,6 +102,14 @@ export function useMotoData() {
     }
   }, [fuelLogs]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(MAINTENANCE_LOGS_STORAGE_KEY, JSON.stringify(maintenanceLogs));
+    } catch (e) {
+      console.error('Error saving maintenance logs', e);
+    }
+  }, [maintenanceLogs]);
+
   // Update Config
   const updateConfig = useCallback((newConfig: Partial<MotoConfig>) => {
     setConfig(prev => {
@@ -113,7 +131,6 @@ export function useMotoData() {
       if (inst.number !== installmentNumber) return inst;
       const updated = { ...inst, ...updates };
 
-      // Calculate discount automatically if paid_value is supplied
       if (updated.paid_value !== undefined && updated.paid_value !== null && updated.paid_value > 0) {
         updated.discount = Math.max(0, updated.nominal_value - updated.paid_value);
       } else if (updated.status === 'pending') {
@@ -152,7 +169,7 @@ export function useMotoData() {
     }));
   }, []);
 
-  // Add Fuel Log and recompute distances/consumption
+  // Add Fuel Log
   const addFuelLog = useCallback((logData: Omit<FuelLog, 'id' | 'km_traveled' | 'km_per_liter' | 'cost_per_km'>) => {
     const newLog: FuelLog = {
       ...logData,
@@ -161,7 +178,6 @@ export function useMotoData() {
 
     setFuelLogs(prev => {
       const all = [...prev, newLog].sort((a, b) => a.odometer_km - b.odometer_km);
-      // Recalculate metrics
       for (let i = 0; i < all.length; i++) {
         if (i > 0) {
           const prevLog = all[i - 1];
@@ -200,7 +216,21 @@ export function useMotoData() {
     });
   }, []);
 
-  // Financing Calculations
+  // Add Maintenance Log
+  const addMaintenanceLog = useCallback((logData: Omit<MaintenanceLog, 'id'>) => {
+    const newLog: MaintenanceLog = {
+      ...logData,
+      id: crypto.randomUUID(),
+    };
+    setMaintenanceLogs(prev => [newLog, ...prev]);
+  }, []);
+
+  // Delete Maintenance Log
+  const deleteMaintenanceLog = useCallback((id: string) => {
+    setMaintenanceLogs(prev => prev.filter(m => m.id !== id));
+  }, []);
+
+  // Financing & Operations Calculations
   const stats = useMemo(() => {
     const totalOriginalCost = installments.reduce((acc, i) => acc + i.nominal_value, 0);
     const paidInstallments = installments.filter(i => i.status !== 'pending');
@@ -220,7 +250,6 @@ export function useMotoData() {
     const totalFuelSpent = fuelLogs.reduce((acc, l) => acc + l.total_price, 0);
     const totalLiters = fuelLogs.reduce((acc, l) => acc + l.liters, 0);
     
-    // Total km traveled
     let totalKmTraveled = 0;
     if (fuelLogs.length >= 2) {
       const sorted = [...fuelLogs].sort((a, b) => a.odometer_km - b.odometer_km);
@@ -236,6 +265,10 @@ export function useMotoData() {
       ? Number((totalFuelSpent / totalKmTraveled).toFixed(2))
       : 0;
 
+    // Maintenance Stats
+    const totalMaintenanceSpent = maintenanceLogs.reduce((acc, m) => acc + m.cost, 0);
+    const totalMotorcycleCost = totalRealPaid + totalFuelSpent + totalMaintenanceSpent;
+
     return {
       totalOriginalCost,
       totalRealPaid,
@@ -250,8 +283,11 @@ export function useMotoData() {
       totalKmTraveled,
       averageKmPerLiter,
       averageCostPerKm,
+      totalMaintenanceSpent,
+      maintenanceCount: maintenanceLogs.length,
+      totalMotorcycleCost,
     };
-  }, [installments, fuelLogs]);
+  }, [installments, fuelLogs, maintenanceLogs]);
 
   return {
     config,
@@ -263,6 +299,9 @@ export function useMotoData() {
     fuelLogs,
     addFuelLog,
     deleteFuelLog,
+    maintenanceLogs,
+    addMaintenanceLog,
+    deleteMaintenanceLog,
     stats,
   };
 }
