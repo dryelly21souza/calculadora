@@ -7,12 +7,12 @@ import {
   Trash2, 
   X, 
   Calendar, 
-  DollarSign,
-  Droplet,
+  DollarSign, 
   Route
 } from 'lucide-react';
 import { FuelLog } from '../types/moto';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import { CurrencyInput } from './CurrencyInput';
 
 interface MotoFuelTabProps {
   fuelLogs: FuelLog[];
@@ -40,7 +40,6 @@ export const MotoFuelTab: React.FC<MotoFuelTabProps> = ({
   const [isFullTank, setIsFullTank] = useState<boolean>(true);
   const [notes, setNotes] = useState<string>('');
 
-  // Handle auto calculation between liters, price per liter, total price
   const handleLitersChange = (val: number) => {
     setLiters(val);
     if (pricePerLiter > 0) {
@@ -54,8 +53,6 @@ export const MotoFuelTab: React.FC<MotoFuelTabProps> = ({
     setTotalPrice(val);
     if (liters > 0) {
       setPricePerLiter(Number((val / liters).toFixed(3)));
-    } else if (pricePerLiter > 0 && val > 0) {
-      setLiters(Number((val / pricePerLiter).toFixed(2)));
     }
   };
 
@@ -63,8 +60,6 @@ export const MotoFuelTab: React.FC<MotoFuelTabProps> = ({
     setPricePerLiter(val);
     if (liters > 0) {
       setTotalPrice(Number((liters * val).toFixed(2)));
-    } else if (totalPrice > 0 && val > 0) {
-      setLiters(Number((totalPrice / val).toFixed(2)));
     }
   };
 
@@ -85,42 +80,45 @@ export const MotoFuelTab: React.FC<MotoFuelTabProps> = ({
     setIsModalOpen(false);
   };
 
-  // Chart data: Logs with consumption
   const chartData = fuelLogs
     .filter(l => l.km_per_liter && l.km_per_liter > 0)
     .map(l => ({
-      data: l.date.substring(5), // MM-DD
+      data: l.date.substring(5),
       kmPorLitro: l.km_per_liter,
       custoPorKm: l.cost_per_km,
       odometro: l.odometer_km,
     }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-4 sm:p-6 rounded-2xl shadow-xl">
         <div>
           <div className="flex items-center gap-2.5">
             <div className="p-2 bg-amber-500/10 text-amber-400 rounded-xl">
               <Fuel className="w-5 h-5" />
             </div>
-            <h2 className="text-2xl font-bold text-white tracking-tight">Gasolina & Autonomia (KM × Litros)</h2>
+            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">Gasolina & Autonomia</h2>
           </div>
-          <p className="text-slate-400 text-sm mt-1">
-            Acompanhe o consumo médio (km/L), quanto você gasta por quilômetro rodado e o histórico de abastecimentos.
+          <p className="text-slate-400 text-xs sm:text-sm mt-1">
+            Consumo médio (km/L), custo por quilômetro rodado e controle financeiro.
           </p>
         </div>
 
         <button
           onClick={() => {
-            // suggest odometer greater than last
             const lastLog = fuelLogs.length > 0 ? fuelLogs[fuelLogs.length - 1] : null;
             if (lastLog) {
               setOdometerKm(lastLog.odometer_km + 150);
+            } else {
+              setOdometerKm(0);
             }
+            setLiters(0);
+            setTotalPrice(0);
+            setPricePerLiter(0);
             setIsModalOpen(true);
           }}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-sm font-semibold shadow-lg shadow-amber-500/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
+          className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs sm:text-sm font-semibold shadow-lg shadow-amber-500/20 active:scale-[0.98]"
         >
           <Plus className="w-4 h-4" />
           Novo Abastecimento
@@ -128,167 +126,135 @@ export const MotoFuelTab: React.FC<MotoFuelTabProps> = ({
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Consumo Médio */}
-        <div className="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-medium uppercase tracking-wider">
-            <span>Média de Consumo</span>
-            <Gauge className="w-4 h-4 text-emerald-400" />
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {/* Card 1 */}
+        <div className="bg-slate-900/90 border border-slate-800 p-3.5 sm:p-5 rounded-2xl">
+          <div className="flex items-center justify-between text-slate-400 text-[10px] sm:text-xs font-medium uppercase">
+            <span>Média da Moto</span>
+            <Gauge className="w-3.5 h-3.5 text-emerald-400" />
           </div>
-          <div className="text-3xl font-extrabold text-emerald-400 mt-2">
+          <div className="text-lg sm:text-3xl font-extrabold text-emerald-400 mt-1.5">
             {stats.averageKmPerLiter > 0 ? `${stats.averageKmPerLiter} km/L` : '--'}
           </div>
-          <p className="text-xs text-slate-500 mt-2">
-            Calculado a partir dos abastecimentos
+          <p className="text-[10px] sm:text-xs text-slate-500 mt-1">
+            Autonomia calculada
           </p>
         </div>
 
-        {/* Card 2: Custo por KM */}
-        <div className="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-medium uppercase tracking-wider">
-            <span>Custo por Quilômetro</span>
-            <Route className="w-4 h-4 text-sky-400" />
+        {/* Card 2 */}
+        <div className="bg-slate-900/90 border border-slate-800 p-3.5 sm:p-5 rounded-2xl">
+          <div className="flex items-center justify-between text-slate-400 text-[10px] sm:text-xs font-medium uppercase">
+            <span>Custo por KM</span>
+            <Route className="w-3.5 h-3.5 text-sky-400" />
           </div>
-          <div className="text-3xl font-extrabold text-sky-400 mt-2">
-            {stats.averageCostPerKm > 0 ? `R$ ${stats.averageCostPerKm.toFixed(2)}/km` : '--'}
+          <div className="text-lg sm:text-3xl font-extrabold text-sky-400 mt-1.5">
+            {stats.averageCostPerKm > 0 ? `R$ ${stats.averageCostPerKm.toFixed(2)}` : '--'}
           </div>
-          <p className="text-xs text-slate-500 mt-2">
-            Quanto custa cada quilômetro que você roda
+          <p className="text-[10px] sm:text-xs text-slate-500 mt-1">
+            Custo a cada km rodado
           </p>
         </div>
 
-        {/* Card 3: Total Gasto */}
-        <div className="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-medium uppercase tracking-wider">
-            <span>Total Gasto em Combustível</span>
-            <DollarSign className="w-4 h-4 text-amber-400" />
+        {/* Card 3 */}
+        <div className="bg-slate-900/90 border border-slate-800 p-3.5 sm:p-5 rounded-2xl">
+          <div className="flex items-center justify-between text-slate-400 text-[10px] sm:text-xs font-medium uppercase">
+            <span>Total em Gasolina</span>
+            <DollarSign className="w-3.5 h-3.5 text-amber-400" />
           </div>
-          <div className="text-3xl font-extrabold text-amber-400 mt-2">
+          <div className="text-base sm:text-2xl font-extrabold text-amber-400 mt-1.5">
             {formatCurrency(stats.totalFuelSpent)}
           </div>
-          <p className="text-xs text-slate-500 mt-2">
-            {stats.totalLiters.toFixed(1)} Litros abastecidos no total
+          <p className="text-[10px] sm:text-xs text-slate-500 mt-1">
+            {stats.totalLiters.toFixed(1)} L abastecidos
           </p>
         </div>
 
-        {/* Card 4: Distância Total */}
-        <div className="bg-slate-900/90 border border-slate-800 p-5 rounded-2xl">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-medium uppercase tracking-wider">
-            <span>Distância Monitorada</span>
-            <TrendingUp className="w-4 h-4 text-purple-400" />
+        {/* Card 4 */}
+        <div className="bg-slate-900/90 border border-slate-800 p-3.5 sm:p-5 rounded-2xl">
+          <div className="flex items-center justify-between text-slate-400 text-[10px] sm:text-xs font-medium uppercase">
+            <span>KM Monitorado</span>
+            <TrendingUp className="w-3.5 h-3.5 text-purple-400" />
           </div>
-          <div className="text-3xl font-extrabold text-purple-400 mt-2">
+          <div className="text-lg sm:text-3xl font-extrabold text-purple-400 mt-1.5">
             {stats.totalKmTraveled > 0 ? `${stats.totalKmTraveled} km` : '--'}
           </div>
-          <p className="text-xs text-slate-500 mt-2">
-            {fuelLogs.length} abastecimento(s) registrado(s)
+          <p className="text-[10px] sm:text-xs text-slate-500 mt-1">
+            {fuelLogs.length} abastecimentos
           </p>
         </div>
       </div>
 
-      {/* Chart: Consumo por abastecimento */}
-      {chartData.length > 0 && (
-        <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
-          <h3 className="text-base font-semibold text-white mb-4">Evolução do Consumo (km/L)</h3>
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={chartData} margin={{ top: 10, right: 20, left: 10, bottom: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.4} />
-                <XAxis dataKey="data" stroke="#94a3b8" tick={{ fill: '#94a3b8', fontSize: 11 }} />
-                <YAxis stroke="#94a3b8" tick={{ fill: '#94a3b8', fontSize: 11 }} tickFormatter={(val) => `${val} km/L`} />
-                <Tooltip 
-                  formatter={(val: any, name: string) => [name === 'kmPorLitro' ? `${val} km/L` : `R$ ${val}/km`, name === 'kmPorLitro' ? 'Autonomia' : 'Custo/KM']}
-                  contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '12px' }}
-                />
-                <Line type="monotone" dataKey="kmPorLitro" stroke="#10b981" strokeWidth={3} dot={{ r: 5 }} />
-              </LineChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      )}
-
       {/* Fuel Logs List */}
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-        <h3 className="text-lg font-bold text-white mb-4">Histórico de Abastecimentos</h3>
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6">
+        <h3 className="text-base sm:text-lg font-bold text-white mb-4">Histórico de Abastecimentos</h3>
 
         {fuelLogs.length === 0 ? (
-          <div className="text-center py-12 text-slate-400">
-            <Fuel className="w-12 h-12 mx-auto text-slate-600 mb-3" />
-            <p className="text-base font-medium text-slate-300">Nenhum abastecimento registrado ainda</p>
+          <div className="text-center py-10 text-slate-400">
+            <Fuel className="w-10 h-10 mx-auto text-slate-600 mb-2" />
+            <p className="text-sm font-medium text-slate-300">Nenhum abastecimento registrado</p>
             <p className="text-xs text-slate-500 mt-1">
-              Clique em "+ Novo Abastecimento" para registrar o primeiro hodômetro e começar a medir a média!
+              Toque em "+ Novo Abastecimento" para registrar o KM atual e litros.
             </p>
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm text-slate-300">
-              <thead className="text-xs text-slate-400 uppercase bg-slate-800/60 border-b border-slate-700">
-                <tr>
-                  <th className="py-3 px-4">Data</th>
-                  <th className="py-3 px-4">Hodômetro (KM)</th>
-                  <th className="py-3 px-4">Distância</th>
-                  <th className="py-3 px-4">Litros</th>
-                  <th className="py-3 px-4">Total Pago</th>
-                  <th className="py-3 px-4">Média (km/L)</th>
-                  <th className="py-3 px-4">Custo/KM</th>
-                  <th className="py-3 px-4 text-right">Ação</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800">
-                {[...fuelLogs].reverse().map((log) => (
-                  <tr key={log.id} className="hover:bg-slate-800/30 transition-colors">
-                    <td className="py-3.5 px-4 font-medium text-white">{log.date}</td>
-                    <td className="py-3.5 px-4 font-semibold text-slate-200">{log.odometer_km.toLocaleString('pt-BR')} km</td>
-                    <td className="py-3.5 px-4">
-                      {log.km_traveled ? (
-                        <span className="text-sky-400 font-medium">+{log.km_traveled} km</span>
-                      ) : (
-                        <span className="text-slate-500 text-xs">Ponto inicial</span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4">{log.liters} L</td>
-                    <td className="py-3.5 px-4 font-bold text-amber-400">{formatCurrency(log.total_price)}</td>
-                    <td className="py-3.5 px-4">
-                      {log.km_per_liter ? (
-                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          {log.km_per_liter} km/L
-                        </span>
-                      ) : (
-                        <span className="text-slate-500 text-xs">--</span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      {log.cost_per_km ? (
-                        <span className="text-slate-300 font-medium">R$ {log.cost_per_km.toFixed(2)}/km</span>
-                      ) : (
-                        <span className="text-slate-500 text-xs">--</span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <button
-                        onClick={() => deleteFuelLog(log.id)}
-                        className="text-slate-500 hover:text-rose-400 p-1 transition-colors"
-                        title="Excluir abastecimento"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="space-y-3">
+            {[...fuelLogs].reverse().map((log) => (
+              <div 
+                key={log.id} 
+                className="p-3.5 sm:p-4 rounded-xl bg-slate-800/40 border border-slate-800 flex items-center justify-between gap-3"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-white text-sm">{log.odometer_km.toLocaleString('pt-BR')} km</span>
+                    {log.km_traveled && (
+                      <span className="text-[11px] font-semibold text-sky-400 bg-sky-500/10 px-1.5 py-0.5 rounded">
+                        +{log.km_traveled} km
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 text-xs text-slate-400">
+                    <span>{log.date}</span>
+                    <span>{log.liters} L</span>
+                    {log.notes && <span className="text-slate-500">({log.notes})</span>}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="text-right">
+                    <div className="font-bold text-amber-400 text-sm sm:text-base">
+                      {formatCurrency(log.total_price)}
+                    </div>
+                    {log.km_per_liter ? (
+                      <div className="text-[11px] font-bold text-emerald-400">
+                        {log.km_per_liter} km/L
+                      </div>
+                    ) : (
+                      <div className="text-[10px] text-slate-500">1º ponto</div>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={() => deleteFuelLog(log.id)}
+                    className="p-2 text-slate-500 hover:text-rose-400 rounded-lg"
+                    title="Excluir"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
 
       {/* Modal: Novo Abastecimento */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 w-full max-w-md shadow-2xl">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 w-full max-w-md shadow-2xl max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div className="flex items-center gap-2">
                 <Fuel className="w-5 h-5 text-amber-400" />
-                <h3 className="text-lg font-bold text-white">Registrar Abastecimento</h3>
+                <h3 className="text-base sm:text-lg font-bold text-white">Registrar Abastecimento</h3>
               </div>
               <button 
                 onClick={() => setIsModalOpen(false)}
@@ -312,10 +278,11 @@ export const MotoFuelTab: React.FC<MotoFuelTabProps> = ({
 
               <div>
                 <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Quilometragem no Painel (Hodômetro Total)
+                  KM no Painel (Hodômetro Total)
                 </label>
                 <input
                   type="number"
+                  inputMode="numeric"
                   step="1"
                   min="0"
                   placeholder="Ex: 14500"
@@ -331,6 +298,7 @@ export const MotoFuelTab: React.FC<MotoFuelTabProps> = ({
                   <label className="block text-xs font-medium text-slate-300 mb-1">Litros Abastecidos</label>
                   <input
                     type="number"
+                    inputMode="decimal"
                     step="0.01"
                     min="0"
                     placeholder="Ex: 10.5"
@@ -341,30 +309,24 @@ export const MotoFuelTab: React.FC<MotoFuelTabProps> = ({
                   />
                 </div>
 
+                {/* Total Price with CurrencyInput */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Valor Total Pago (R$)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="Ex: 60.00"
-                    value={totalPrice || ''}
-                    onChange={(e) => handleTotalPriceChange(parseFloat(e.target.value) || 0)}
+                  <label className="block text-xs font-medium text-slate-300 mb-1">Valor Total (R$)</label>
+                  <CurrencyInput
+                    value={totalPrice}
+                    onChange={handleTotalPriceChange}
                     className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-amber-400 font-bold"
                     required
                   />
                 </div>
               </div>
 
+              {/* Price per Liter with CurrencyInput */}
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">Preço do Litro (R$/L)</label>
-                <input
-                  type="number"
-                  step="0.001"
-                  min="0"
-                  placeholder="Ex: 5.89"
-                  value={pricePerLiter || ''}
-                  onChange={(e) => handlePricePerLiterChange(parseFloat(e.target.value) || 0)}
+                <label className="block text-xs font-medium text-slate-300 mb-1">Preço do Litro (Opcional)</label>
+                <CurrencyInput
+                  value={pricePerLiter}
+                  onChange={handlePricePerLiterChange}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-300"
                 />
               </div>
@@ -373,27 +335,27 @@ export const MotoFuelTab: React.FC<MotoFuelTabProps> = ({
                 <label className="block text-xs font-medium text-slate-300 mb-1">Observações (Posto, etc.)</label>
                 <input
                   type="text"
-                  placeholder="Ex: Shell V-Power"
+                  placeholder="Ex: Shell Comum"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-slate-300"
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-3">
+              <div className="pt-2 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-sm text-slate-300 bg-slate-800 rounded-xl"
+                  className="px-4 py-2 text-xs sm:text-sm text-slate-300 bg-slate-800 rounded-xl"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={odometerKm <= 0 || liters <= 0 || totalPrice <= 0}
-                  className="px-5 py-2 text-sm font-semibold text-white bg-amber-500 hover:bg-amber-600 rounded-xl shadow-lg shadow-amber-500/20 disabled:opacity-50"
+                  className="px-5 py-2 text-xs sm:text-sm font-semibold text-white bg-amber-500 hover:bg-amber-600 rounded-xl shadow-lg shadow-amber-500/20 disabled:opacity-50"
                 >
-                  Salvar Abastecimento
+                  Salvar
                 </button>
               </div>
             </form>
