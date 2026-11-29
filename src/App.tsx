@@ -5,7 +5,10 @@ import {
   DollarSign, 
   Fuel, 
   Wrench,
-  Sparkles
+  RefreshCw,
+  CloudCheck,
+  Cloud,
+  Check
 } from 'lucide-react';
 import { useMotoData } from './hooks/useMotoData';
 import { MotoDashboardTab } from './components/MotoDashboardTab';
@@ -32,6 +35,8 @@ export default function App() {
     addMaintenanceLog,
     deleteMaintenanceLog,
     stats,
+    syncStatus,
+    forceSync,
   } = useMotoData();
 
   const formatCurrency = (val: number) => {
@@ -125,15 +130,38 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Quick status pill */}
-          <div className="flex items-center gap-2 text-[11px] sm:text-xs text-slate-300 bg-slate-800/80 px-2.5 py-1 rounded-xl border border-slate-700">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="hidden xs:inline">100% Salvo</span>
-          </div>
+          {/* Cloud Sync Status Indicator */}
+          <button
+            onClick={forceSync}
+            title="Sincronização em tempo real entre celular e computador. Clique para forçar atualização."
+            className={`flex items-center gap-2 text-[11px] sm:text-xs px-2.5 sm:px-3 py-1 rounded-xl border transition-all ${
+              syncStatus === 'synced'
+                ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-300'
+                : syncStatus === 'syncing'
+                ? 'bg-sky-950/40 border-sky-500/30 text-sky-300'
+                : 'bg-amber-950/40 border-amber-500/30 text-amber-300'
+            }`}
+          >
+            <span className={`w-2 h-2 rounded-full ${
+              syncStatus === 'synced'
+                ? 'bg-emerald-400'
+                : syncStatus === 'syncing'
+                ? 'bg-sky-400 animate-ping'
+                : 'bg-amber-400'
+            }`} />
+            <span className="font-medium">
+              {syncStatus === 'synced'
+                ? 'Nuvem Conectada'
+                : syncStatus === 'syncing'
+                ? 'Sincronizando...'
+                : 'Salvo Local'}
+            </span>
+            <RefreshCw className={`w-3 h-3 text-slate-400 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+          </button>
         </div>
       </header>
 
-      {/* Main Content Area - with bottom padding on mobile for the bottom nav */}
+      {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 pb-24 md:pb-8">
         {activeTab === 'dashboard' && (
           <MotoDashboardTab
@@ -181,7 +209,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Mobile Fixed Bottom Navigation Bar (App/Nubank style) */}
+      {/* Mobile Fixed Bottom Navigation Bar */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 px-2 py-2 flex items-center justify-around shadow-2xl">
         <button
           onClick={() => setActiveTab('dashboard')}
@@ -240,7 +268,7 @@ export default function App() {
 
       {/* Desktop Footer */}
       <footer className="hidden md:block border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500">
-        MotoControl • Financiamento 48x, Amortizações, Gasolina & Manutenção
+        MotoControl • Financiamento 48x, Amortizações, Gasolina & Manutenção • Sincronização em Nuvem Supabase
       </footer>
     </div>
   );
